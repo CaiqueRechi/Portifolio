@@ -11,6 +11,19 @@ return [
                 'view' => ['label' => 'Visualizar dashboard', 'default' => false, 'critical' => true],
             ],
         ],
+        'prospecting' => [
+            'label' => 'Prospecção',
+            'permissions' => [
+                'view' => ['label' => 'Visualizar prospecção', 'default' => false, 'critical' => true],
+                'manage' => ['label' => 'Gerenciar prospecção', 'default' => false, 'critical' => true],
+            ],
+        ],
+        'telescope' => [
+            'label' => 'Observabilidade',
+            'permissions' => [
+                'view' => ['label' => 'Visualizar Telescope', 'default' => false, 'critical' => true],
+            ],
+        ],
         'kanban' => [
             'label' => 'Kanban',
             'navigation' => ['label' => 'Kanban', 'route' => 'kanban.boards.index'],
