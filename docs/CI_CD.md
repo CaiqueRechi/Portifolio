@@ -3,12 +3,12 @@
 ## Fluxo
 
 ```text
-sandbox -> CI -> promoção fast-forward para main -> deploy Hostinger
+sandbox -> CI -> Pull Request automático para main -> deploy Hostinger
 ```
 
 `.github/workflows/pipeline.yml` executa Composer, PHPUnit, Pint, Larastan, ESLint, Prettier, TypeScript, o teste do background e o build Vite. A promoção só ocorre em um evento `push` para `sandbox` quando `github.actor` e o proprietário do repositório são `CaiqueRechi`.
 
-A promoção usa `--ff-only`: se `main` e `sandbox` divergirem, o job falha sem reescrever histórico. Um push direto para `main` também inicia o workflow de deploy. Como pushes feitos pelo `GITHUB_TOKEN` não iniciam outro workflow de `push`, a promoção emite um `repository_dispatch` explícito para `.github/workflows/deploy.yml`.
+A promoção cria ou reutiliza um Pull Request de `sandbox` para `main` e realiza o merge sem aprovação manual depois que o job `ci` passa. A ruleset de `main` proíbe push direto, exclusão e reescrita de histórico, aceitando alterações apenas por Pull Request. Como merges feitos pelo `GITHUB_TOKEN` não iniciam outro workflow de `push`, a promoção emite um `repository_dispatch` explícito para `.github/workflows/deploy.yml`.
 
 ## Hostinger
 
@@ -34,7 +34,7 @@ Proteja o environment e limite-o à branch `main`. Se a conta Hostinger estiver 
 
 1. crie `sandbox` a partir de `main` depois que os workflows estiverem presentes na branch padrão;
 2. em **Settings → Actions → General**, permita ao `GITHUB_TOKEN` gravar conteúdo;
-3. proteja `main`, exija o check `ci` e permita a promoção automatizada ou substitua o token pelo token de um GitHub App autorizado;
+3. proteja `main` contra push direto, exclusão e force push, permitindo merge por Pull Request sem aprovação manual para a promoção automatizada;
 4. proteja `sandbox` contra force push;
 5. em **Settings → Actions → Policies**, limite a execução a atores confiáveis quando o recurso estiver disponível;
 6. defina a retenção de logs para o menor período aceito pela operação.
@@ -47,6 +47,6 @@ O deploy usa `concurrency` sem cancelamento para impedir dois envios simultâneo
 
 ## Operação
 
-Trabalhe em branches curtas e integre-as em `sandbox`. Não faça force push em `sandbox` ou `main`. Se a promoção falhar por divergência, atualize `sandbox` com `main`, resolva os conflitos em uma branch de trabalho e rode o CI novamente.
+Trabalhe em branches curtas e integre-as em `sandbox`. Não faça force push em `sandbox` ou `main`. Se o Pull Request automático apresentar conflitos, atualize `sandbox` com `main`, resolva-os em uma branch de trabalho e rode o CI novamente.
 
 Para um deploy manual, use **Actions → Deploy Hostinger → Run workflow**. O envio opcional de `vendor.zip` permanece reservado ao fluxo manual.

@@ -58,16 +58,31 @@ jobs:
     permissions:
       contents: write
       actions: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
-      - name: Fast-forward main
+      - name: Promote sandbox through pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch origin main sandbox
-          git checkout main
-          git merge --ff-only origin/sandbox
-          git push origin main
+          pr_number=$(gh pr list --base main --head sandbox --state open --json number --jq '.[0].number // empty')
+
+          if [ -z "$pr_number" ]; then
+            pr_number=$(gh api repos/${{ github.repository }}/pulls \
+              --method POST \
+              --field title='chore: promote sandbox to main' \
+              --field head=sandbox \
+              --field base=main \
+              --field body='Automated promotion after the sandbox CI completed successfully.' \
+              --jq '.number')
+          fi
+
+          gh api repos/${{ github.repository }}/pulls/$pr_number/merge \
+            --method PUT \
+            --field merge_method=merge \
+            --jq 'if .merged then .message else error(.message) end'
       - name: Trigger production deployment
         env:
           GH_TOKEN: ${{ github.token }}

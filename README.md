@@ -61,7 +61,7 @@ O domínio de prospecção é consumido como a dependência Composer `rechi/pros
 
 ## CI/CD
 
-Pushes em `sandbox` executam um pipeline único de backend e frontend. Quando todos os checks passam e o push foi feito por `CaiqueRechi`, a `main` recebe fast-forward e o deploy da Hostinger é disparado. Consulte configuração, segredos, proteção de branches e retenção em [`docs/CI_CD.md`](docs/CI_CD.md).
+Pushes em `sandbox` executam um pipeline único de backend e frontend. Quando todos os checks passam e o push foi feito por `CaiqueRechi`, um Pull Request automatizado promove a alteração para `main` e dispara o deploy da Hostinger. Consulte configuração, segredos, proteção de branches e retenção em [`docs/CI_CD.md`](docs/CI_CD.md).
 
 ## Device profile management
 
