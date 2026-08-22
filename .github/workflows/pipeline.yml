@@ -1,0 +1,78 @@
+name: CI and promotion
+
+on:
+  push:
+    branches: [sandbox, main]
+  pull_request:
+    branches: [sandbox, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, redis
+          tools: composer:v2
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist --optimize-autoloader
+      - run: cp .env.example .env
+      - run: php artisan key:generate
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --optimize-autoloader
+      - run: npm ci
+      - run: composer lint:check
+      - run: composer types:check
+      - run: php artisan test --compact
+      - run: npm run lint:check
+      - run: npm run format:check
+      - run: npm run types:check
+      - run: npm run test:background
+      - run: npm run build
+
+  promote:
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/sandbox' &&
+      github.actor == 'CaiqueRechi' &&
+      github.repository_owner == 'CaiqueRechi'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - name: Fast-forward main
+        run: |
+          git fetch origin main sandbox
+          git checkout main
+          git merge --ff-only origin/sandbox
+          git push origin main
+      - name: Trigger production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api repos/${{ github.repository }}/dispatches
+          --method POST
+          --field event_type=sandbox-promoted
