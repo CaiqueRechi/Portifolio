@@ -9,7 +9,7 @@ use LogicException;
 
 class IntegrationEncrypter
 {
-    private Encrypter $encrypter;
+    private readonly Encrypter $encrypter;
 
     public function __construct(?string $configuredKey = null)
     {
@@ -23,7 +23,7 @@ class IntegrationEncrypter
             ? base64_decode(Str::after($key, 'base64:'), true)
             : $key;
 
-        if (! is_string($decodedKey) || mb_strlen($decodedKey, '8bit') !== 32) {
+        if (! is_string($decodedKey) || strlen($decodedKey) !== 32) {
             throw new LogicException('APP_SETTINGS_KEY must contain exactly 32 bytes, preferably encoded as base64:.');
         }
 
