@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'device_lookup_key' => env('DEVICE_LOOKUP_KEY', env('APP_KEY')),
+    'device_lookup_key' => env('DEVICE_LOOKUP_KEY') ?: env('APP_KEY'),
 
     'jwt' => [
         'issuer' => env('DEVICE_JWT_ISSUER', 'rechi-mdm-api'),

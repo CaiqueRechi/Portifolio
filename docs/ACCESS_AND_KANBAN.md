@@ -73,6 +73,9 @@ Rotas públicas (`/`, `/alt-tab`, `/me`, páginas legais, produtos públicos, si
 | Rota ou ação | Permissão |
 | --- | --- |
 | `GET /dashboard` | `dashboard.view` |
+| ler `/api/prospecting/v1/*` | `prospecting.view` |
+| alterar `/api/prospecting/v1/*` | `prospecting.manage` |
+| abrir `/telescope` fora do ambiente local | `telescope.view` |
 | `GET /checkout/{produto}` | `checkout.view` |
 | `POST /checkout` | `checkout.create` |
 | `GET /orders/{pedido}` | `checkout.view_own_orders`, além da propriedade do pedido |

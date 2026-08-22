@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '.github/workflows/deploy.yml'
+  repository_dispatch:
+    types: [sandbox-promoted]
   workflow_dispatch:
     inputs:
       upload_vendor:
@@ -21,6 +21,11 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    env:
+      COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
     steps:
       - name: Checkout
@@ -84,7 +89,6 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
-            **/vendor/**
             **/.deploy/**
             **/.deploy-public/**
             .env
