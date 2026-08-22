@@ -8,6 +8,7 @@ use App\Services\DeviceManagement\DeviceIdentifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 class DeviceConfigurationApiTest extends TestCase
@@ -22,8 +23,30 @@ class DeviceConfigurationApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->privateKeyPem = self::TEST_PRIVATE_KEY;
-        $this->publicKeyPem = self::TEST_PUBLIC_KEY;
+        $opensslOptions = [
+            'private_key_bits' => 2048,
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+        ];
+        $localOpenSslConfig = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+
+        if (is_file($localOpenSslConfig)) {
+            $opensslOptions['config'] = $localOpenSslConfig;
+        }
+
+        $keyPair = openssl_pkey_new($opensslOptions);
+
+        if ($keyPair === false || ! openssl_pkey_export($keyPair, $privateKeyPem, null, $opensslOptions)) {
+            throw new RuntimeException('Unable to generate the test RSA private key.');
+        }
+
+        $details = openssl_pkey_get_details($keyPair);
+
+        if ($details === false) {
+            throw new RuntimeException('Unable to extract the test RSA public key.');
+        }
+
+        $this->privateKeyPem = $privateKeyPem;
+        $this->publicKeyPem = $details['key'];
 
         config()->set([
             'device-management.device_lookup_key' => 'base64:'.base64_encode(random_bytes(32)),
@@ -210,47 +233,4 @@ class DeviceConfigurationApiTest extends TestCase
 
         return $decoded;
     }
-
-    private const TEST_PUBLIC_KEY = <<<'PEM'
------BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAznB5EXYzsbmeBztNk6Yy
-YhzM4YPriaOMUI9kISgas9c31aPaR4Ji/kqhv6s2MYbIQz/J1o/AhAyk3I6nBJh9
-kiQJpaOZWAgE/bhvskSrLmgGeRRwVOjgr9JOaENtHgmS95Be1rQhVRqCXZ9Xq/8z
-rzIrj0ywoJuJI3MGh5vQZ2XK6SMiHUr4DSvgemUcZcA6s2P4yCmrsyTNEbm9Avsv
-eMr0BoyKdrL49FPHqozLkfpDZmKpF4lWy8NTCajVXaYef/5XjtLFM55lqhGujq08
-teedYRcAFIGS1a0WW32HO7UZvB5WFUIF3SZKaEre3wAAd85vWTB5e9D2vKqE+IXK
-uQIDAQAB
------END PUBLIC KEY-----
-PEM;
-
-    private const TEST_PRIVATE_KEY = <<<'PEM'
------BEGIN PRIVATE KEY-----
-MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQDOcHkRdjOxuZ4H
-O02TpjJiHMzhg+uJo4xQj2QhKBqz1zfVo9pHgmL+SqG/qzYxhshDP8nWj8CEDKTc
-jqcEmH2SJAmlo5lYCAT9uG+yRKsuaAZ5FHBU6OCv0k5oQ20eCZL3kF7WtCFVGoJd
-n1er/zOvMiuPTLCgm4kjcwaHm9BnZcrpIyIdSvgNK+B6ZRxlwDqzY/jIKauzJM0R
-ub0C+y94yvQGjIp2svj0U8eqjMuR+kNmYqkXiVbLw1MJqNVdph5//leO0sUznmWq
-Ea6OrTy1551hFwAUgZLVrRZbfYc7tRm8HlYVQgXdJkpoSt7fAAB3zm9ZMHl70Pa8
-qoT4hcq5AgMBAAECggEAMu/Ah6T1M1x72AfzZ8OBugCmMty0gMUYaYY/7Ahzsj0f
-uziPMsbCu0DZ8SuDFyxM/H7gQ+87Trm58evG3RTtIuJ+eN7JhtWPubTI5qEX5b7o
-HfcDkofVbLyE+Sft5BPzrd7y76IJeXCtiwE2hitVatyDr/t5t185MsR+b3ZsMR6U
-SaH188Uokal+2zlhig17ZnvbG3j0YkXYLKG9UTBLAv2pNz6kphjpTwzZrV8s5kEr
-J5FOHHxpK8Pr9rUdDwkx2nQs/+gj574jJ0hrTyXN/APi6xSR8WNE8lwNb/vI3DJg
-jZipuvOIIE+X+xm94KPVtMQISjtCpkxVVF+aPdthAwKBgQD8DfB0v+fX4az9AMZA
-k9vBc/J6XccKe9njkd/6GiwVTzoD7/q9sMQuV2++wixzPjkIREleeZSJ0Wq/5jqW
-2TF1EBh+LxclxVTFGSPS9FHa5iKjq5lHw7F1rQI1peTFGWFjhoCtwdDc8AxGeiu4
-i2u2c7SvQh8VRnF8nYA0pXqsNwKBgQDRq71drqXDG8QoevBOeKCbCEh1KC+LX4Qu
-wwAdDdAatDzYvQ2+q+3NsVGLUIRXUq9j+2xvQwlpGnda51FnPbWkp1i0txyNiQ7C
-msx97ZibhwbTpqpO94t41fsK8lqNPfTvCUrvDvGbGp78WAmWfDT4qEqGlCh7t4/Y
-+MBwrSEojwKBgQCV57Bnry6y3RwmCIzgIU/kWRIQJq/XE1u+FabwtxoavljRuKsW
-oAe9S/FAsXkAPTRsLzi3gHWQFcV4RfP4fUoFxkHa4iTRKPBGnLIKp5X7Kz3Uu5zY
-6pEjXHbg8z4A3xxltbvYG1od3IJgdA6Gnhy8kUoXpaqY26FpLL7wEK7JtwKBgQC8
-n3HWa524LqyDdkXlcmOZ1RPKQgKzsZQqtUbO3HRQ8cCjg0BwPh/LIjAn0qGcJUif
-+7oLRhWbNjIV12/GHx/gJqSIvwqy0ZAzxisdRrg5gnnDwnYIYG5aoLYdnPWVhx1o
-RcXh1mHIlWRdw52sgcTtxgh1laft1K9WFEKbm0TvRQKBgQDx9PfIxMZ1K7SJGu48
-KtS1u0d+DW+Ad4VZd+5nMKr3eAAuuyCv6s3I8o0QVCl2WnAUoHhTP15WdWZKZed3
-Aaad+tfRveL6BDF08PpG2eDQd+OKXddylhpMvci0JUfnNycQV02+UzsLKo5XNmX/
-3JVj7n0JU6OrJxP4vjerY/SnMw==
------END PRIVATE KEY-----
-PEM;
 }
