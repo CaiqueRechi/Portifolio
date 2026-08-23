@@ -26,7 +26,9 @@ Use um fine-grained personal access token limitado ao repositório `algo-rechi`,
 {"github-oauth":{"github.com":"TOKEN_FINE_GRAINED"}}
 ```
 
-O valor nunca deve ser gravado no `.env`, em arquivos Composer ou nos logs. O workflow instala a dependência no runner e envia `vendor` para a Hostinger, portanto a hospedagem não precisa receber acesso ao repositório privado.
+O valor nunca deve ser gravado no `.env`, em arquivos Composer ou nos logs. O workflow instala a dependência no runner para validar e compilar a aplicação, mas exclui `vendor` do sincronismo FTP rotineiro para não ultrapassar o limite de sessão da Hostinger.
+
+Quando `composer.lock` mudar, execute o deploy manual com `upload_vendor` habilitado e extraia `vendor.zip` no diretório da aplicação pelo hPanel antes de liberar a nova versão. A hospedagem não precisa receber acesso ao repositório privado.
 
 Proteja o environment e limite-o à branch `main`. Se a conta Hostinger estiver usando a integração Git do hPanel, a alternativa é cadastrar a `main` e o webhook de auto-deploy fornecido pela Hostinger; nesse caso, remova os passos FTP para não realizar dois deploys.
 
@@ -49,4 +51,4 @@ O deploy usa `concurrency` sem cancelamento para impedir dois envios simultâneo
 
 Trabalhe em branches curtas e integre-as em `sandbox`. Não faça force push em `sandbox` ou `main`. Se o Pull Request automático apresentar conflitos, atualize `sandbox` com `main`, resolva-os em uma branch de trabalho e rode o CI novamente.
 
-Para um deploy manual, use **Actions → Deploy Hostinger → Run workflow**. O envio opcional de `vendor.zip` permanece reservado ao fluxo manual.
+Para um deploy manual, use **Actions → Deploy Hostinger → Run workflow**. Habilite `upload_vendor` somente quando `composer.lock` mudar; o arquivo único evita milhares de operações FTP e deve ser extraído pelo hPanel no diretório da aplicação.

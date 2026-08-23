@@ -91,6 +91,7 @@ jobs:
             **/node_modules/**
             **/.deploy/**
             **/.deploy-public/**
+            **/vendor/**
             .env
             storage/logs/**
             storage/framework/cache/**
