@@ -33,6 +33,10 @@ Cada resultado abre uma análise detalhada com dados públicos da empresa, score
 
 Quando nenhum resultado estiver disponível, confirme que existe uma busca habilitada, que o scheduler está executando e que a fila possui um consumidor ativo.
 
+Usuários com `prospecting.manage` podem cadastrar rotinas diretamente no painel, informando segmento, cidade, UF, até cinco termos e um limite diário de no máximo 20 empresas. Novas rotinas usam exclusivamente `openstreetmap`; o botão **Executar agora** enfileira a descoberta e possui uma janela de cinco minutos contra cliques duplicados.
+
+O provider gratuito consulta Nominatim e Overpass, armazena a delimitação da cidade por 30 dias e respeita os limites do serviço público. `manual_seed` fica desabilitado em produção para impedir registros sintéticos. A cobertura de site e telefone depende do que estiver publicado no OpenStreetMap, e toda apresentação mantém a atribuição aos contribuidores.
+
 Em produção, configure o cron do Laravel para `schedule:run` a cada minuto e use um supervisor para reiniciar o worker em falhas ou deploys.
 
 ## Redis

@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Access\AccessManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 use Rechi\Prospect\Enums\LeadStatus;
+use Rechi\Prospect\Jobs\DiscoverCompaniesJob;
 use Rechi\Prospect\Models\Lead;
+use Rechi\Prospect\Models\ProspectingSearch;
 
 class ProspectingController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AccessManager $accessManager): Response
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
@@ -58,6 +64,20 @@ class ProspectingController extends Controller
             ];
         }, $leads['data']);
 
+        $user = $request->user();
+        $canManage = $user instanceof User && $accessManager->allows($user, 'prospecting.manage');
+        $searches = $canManage
+            ? array_map(fn (array $search): array => [
+                'id' => (int) $search['id'],
+                'name' => (string) $search['name'],
+                'segment' => (string) $search['segment'],
+                'location' => "{$search['city']}/{$search['state']}",
+                'dailyLimit' => (int) $search['daily_limit'],
+                'enabled' => (bool) $search['enabled'],
+                'lastRunAt' => $search['last_run_at'] ?? null,
+            ], ProspectingSearch::query()->latest()->get()->toArray())
+            : [];
+
         return Inertia::render('admin/prospecting/index', [
             'leads' => $leads,
             'filters' => [
@@ -80,7 +100,50 @@ class ProspectingController extends Controller
                 ])->count(),
                 'won' => Lead::query()->where('status', LeadStatus::Won)->count(),
             ],
+            'canManage' => $canManage,
+            'searches' => $searches,
         ]);
+    }
+
+    public function storeSearch(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'segment' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'state' => ['required', 'string', 'size:2'],
+            'queries' => ['required', 'array', 'min:1', 'max:5'],
+            'queries.*' => ['required', 'string', 'max:80'],
+            'dailyLimit' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        ProspectingSearch::query()->create([
+            'name' => $data['name'],
+            'segment' => $data['segment'],
+            'city' => $data['city'],
+            'state' => strtoupper($data['state']),
+            'queries' => $data['queries'],
+            'providers' => ['openstreetmap'],
+            'daily_limit' => $data['dailyLimit'],
+            'enabled' => true,
+        ]);
+
+        return back()->with('success', 'Busca de prospecção criada.');
+    }
+
+    public function runSearch(ProspectingSearch $prospectingSearch): RedirectResponse
+    {
+        if (! (bool) $prospectingSearch->getAttribute('enabled')) {
+            return back()->withErrors(['search' => 'Ative a busca antes de executá-la.']);
+        }
+
+        if (! Cache::add("prospecting:search:{$prospectingSearch->id}:queued", true, now()->addMinutes(5))) {
+            return back()->withErrors(['search' => 'Esta busca já foi enfileirada recentemente.']);
+        }
+
+        DiscoverCompaniesJob::dispatch();
+
+        return back()->with('success', 'Descoberta enfileirada. Os resultados aparecerão após o processamento.');
     }
 
     public function show(Lead $lead): Response

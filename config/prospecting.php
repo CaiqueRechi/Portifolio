@@ -35,7 +35,22 @@ return [
 
     'providers' => [
         'manual_seed' => [
+            'enabled' => false,
+        ],
+        'openstreetmap' => [
             'enabled' => true,
+            'nominatim_url' => env('OPENSTREETMAP_NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
+            'overpass_url' => env('OPENSTREETMAP_OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
+            'timeout_seconds' => (int) env('OPENSTREETMAP_TIMEOUT_SECONDS', 25),
+            'tag_mappings' => [
+                'logística' => [['key' => 'office', 'value' => 'logistics']],
+                'logistica' => [['key' => 'office', 'value' => 'logistics']],
+                'transportadora' => [['key' => 'office', 'value' => 'logistics']],
+                'transporte' => [['key' => 'office', 'value' => 'logistics']],
+                'indústria' => [['key' => 'industrial', 'value' => null], ['key' => 'man_made', 'value' => 'works']],
+                'industria' => [['key' => 'industrial', 'value' => null], ['key' => 'man_made', 'value' => 'works']],
+                'industrial' => [['key' => 'industrial', 'value' => null], ['key' => 'man_made', 'value' => 'works']],
+            ],
         ],
         'google_places' => [
             'enabled' => false,

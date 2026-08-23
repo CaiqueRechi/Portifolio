@@ -98,6 +98,12 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('admin/prospecting', [ProspectingController::class, 'index'])
         ->middleware('access:prospecting.view')
         ->name('admin.prospecting.index');
+    Route::post('admin/prospecting/searches', [ProspectingController::class, 'storeSearch'])
+        ->middleware('access:prospecting.manage')
+        ->name('admin.prospecting.searches.store');
+    Route::post('admin/prospecting/searches/{prospectingSearch}/run', [ProspectingController::class, 'runSearch'])
+        ->middleware(['access:prospecting.manage', 'throttle:2,1'])
+        ->name('admin.prospecting.searches.run');
     Route::get('admin/prospecting/{lead}', [ProspectingController::class, 'show'])
         ->middleware('access:prospecting.view')
         ->name('admin.prospecting.show');

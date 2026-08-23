@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Rechi\Prospect\Enums\LeadStatus;
+use Rechi\Prospect\Jobs\DiscoverCompaniesJob;
 use Rechi\Prospect\Models\Company;
 use Rechi\Prospect\Models\Lead;
 use Rechi\Prospect\Models\LeadSignal;
+use Rechi\Prospect\Models\ProspectingSearch;
 use Tests\TestCase;
 
 class ProspectingDashboardTest extends TestCase
@@ -106,5 +109,76 @@ class ProspectingDashboardTest extends TestCase
                 ->where('lead.signals.0.label', 'Site offline')
                 ->where('lead.scoreReasons.0', 'Site offline')
                 ->where('lead.score', 50));
+    }
+
+    public function test_manager_can_create_an_openstreetmap_search(): void
+    {
+        $manager = User::factory()->create();
+        $this->grantAccess($manager, ['prospecting.view', 'prospecting.manage']);
+
+        $this->actingAs($manager)
+            ->post('/admin/prospecting/searches', [
+                'name' => 'Indústrias de Curitiba',
+                'segment' => 'Indústria',
+                'city' => 'Curitiba',
+                'state' => 'pr',
+                'queries' => ['indústria', 'logística'],
+                'dailyLimit' => 10,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('prospecting_searches', [
+            'name' => 'Indústrias de Curitiba',
+            'state' => 'PR',
+            'daily_limit' => 10,
+            'enabled' => true,
+        ]);
+        $this->assertSame(
+            ['openstreetmap'],
+            ProspectingSearch::query()->firstOrFail()->providers,
+        );
+    }
+
+    public function test_manager_can_queue_discovery_once_per_cooldown(): void
+    {
+        Queue::fake();
+        $manager = User::factory()->create();
+        $this->grantAccess($manager, ['prospecting.view', 'prospecting.manage']);
+        $search = ProspectingSearch::query()->create([
+            'name' => 'Transportadoras',
+            'segment' => 'Logística',
+            'city' => 'Curitiba',
+            'state' => 'PR',
+            'queries' => ['transportadora'],
+            'providers' => ['openstreetmap'],
+            'daily_limit' => 10,
+            'enabled' => true,
+        ]);
+
+        $this->actingAs($manager)
+            ->post("/admin/prospecting/searches/{$search->id}/run")
+            ->assertRedirect();
+        $this->actingAs($manager)
+            ->post("/admin/prospecting/searches/{$search->id}/run")
+            ->assertSessionHasErrors('search');
+
+        Queue::assertPushed(DiscoverCompaniesJob::class, 1);
+    }
+
+    public function test_viewer_cannot_manage_prospecting_searches(): void
+    {
+        $viewer = User::factory()->create();
+        $this->grantAccess($viewer, ['prospecting.view']);
+
+        $this->actingAs($viewer)
+            ->post('/admin/prospecting/searches', [
+                'name' => 'Busca bloqueada',
+                'segment' => 'Indústria',
+                'city' => 'Curitiba',
+                'state' => 'PR',
+                'queries' => ['indústria'],
+                'dailyLimit' => 10,
+            ])
+            ->assertForbidden();
     }
 }

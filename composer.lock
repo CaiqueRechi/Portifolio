@@ -4249,16 +4249,16 @@
         },
         {
             "name": "rechi/prospect",
-            "version": "v1.0.0",
+            "version": "v1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CaiqueRechi/algo-rechi",
-                "reference": "48bb9a9a67c60c88b5105731123b11490f6d4373"
+                "reference": "e4fefd2b6f2231fcac7a6f12f3cd50d4b1809102"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CaiqueRechi/algo-rechi/zipball/48bb9a9a67c60c88b5105731123b11490f6d4373",
-                "reference": "48bb9a9a67c60c88b5105731123b11490f6d4373",
+                "url": "https://api.github.com/repos/CaiqueRechi/algo-rechi/zipball/e4fefd2b6f2231fcac7a6f12f3cd50d4b1809102",
+                "reference": "e4fefd2b6f2231fcac7a6f12f3cd50d4b1809102",
                 "shasum": ""
             },
             "require": {
@@ -4312,7 +4312,7 @@
                 "proprietary"
             ],
             "description": "Reusable Laravel package for RECHI technical B2B prospecting.",
-            "time": "2026-08-22T19:59:11+00:00"
+            "time": "2026-08-23T05:01:42+00:00"
         },
         {
             "name": "spomky-labs/cbor-php",

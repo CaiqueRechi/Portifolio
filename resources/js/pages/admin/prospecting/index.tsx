@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ComponentType, FormEvent, ReactNode } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import InputError from '@/components/input-error';
 
 type Lead = {
     id: number;
@@ -27,6 +28,15 @@ type Lead = {
     updatedAt: string | null;
 };
 type PaginationLink = { url: string | null; label: string; active: boolean };
+type ProspectingSearch = {
+    id: number;
+    name: string;
+    segment: string;
+    location: string;
+    dailyLimit: number;
+    enabled: boolean;
+    lastRunAt: string | null;
+};
 type Props = {
     leads: {
         data: Lead[];
@@ -43,6 +53,8 @@ type Props = {
         inContact: number;
         won: number;
     };
+    canManage: boolean;
+    searches: ProspectingSearch[];
 };
 
 export default function ProspectingIndex({
@@ -50,12 +62,24 @@ export default function ProspectingIndex({
     filters,
     statuses,
     metrics,
+    canManage,
+    searches,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
     const [minimumScore, setMinimumScore] = useState(
         filters.minimumScore?.toString() ?? '',
     );
+    const searchForm = useForm({
+        name: '',
+        segment: '',
+        city: '',
+        state: '',
+        queries: '',
+        dailyLimit: '10',
+    });
+    const [runningSearchId, setRunningSearchId] = useState<number | null>(null);
+    const [runMessage, setRunMessage] = useState('');
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -70,6 +94,42 @@ export default function ProspectingIndex({
         setStatus('');
         setMinimumScore('');
         router.get('/admin/prospecting', {}, { replace: true });
+    }
+    function createSearch(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        searchForm.transform((data) => ({
+            ...data,
+            state: data.state.toUpperCase(),
+            dailyLimit: Number(data.dailyLimit),
+            queries: data.queries
+                .split(/[,\n]/)
+                .map((query) => query.trim())
+                .filter(Boolean),
+        }));
+        searchForm.post('/admin/prospecting/searches', {
+            preserveScroll: true,
+            onSuccess: () => searchForm.reset(),
+        });
+    }
+    function runSearch(prospectingSearch: ProspectingSearch) {
+        setRunMessage('');
+        setRunningSearchId(prospectingSearch.id);
+        router.post(
+            `/admin/prospecting/searches/${prospectingSearch.id}/run`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setRunMessage(
+                        `A rotina ${prospectingSearch.name} foi adicionada à fila.`,
+                    ),
+                onError: () =>
+                    setRunMessage(
+                        'Não foi possível enfileirar a rotina. Tente novamente em alguns minutos.',
+                    ),
+                onFinish: () => setRunningSearchId(null),
+            },
+        );
     }
 
     return (
@@ -125,6 +185,203 @@ export default function ProspectingIndex({
                         tone="emerald"
                     />
                 </section>
+
+                {canManage && (
+                    <section className="grid gap-5 rounded-2xl border bg-card p-5 shadow-sm xl:grid-cols-[minmax(0,1fr)_minmax(420px,0.8fr)]">
+                        <div>
+                            <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-violet-500 uppercase">
+                                Fonte gratuita · OpenStreetMap
+                            </p>
+                            <h2 className="mt-1 text-lg font-semibold">
+                                Rotinas de descoberta
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Cadastre uma região e execute uma coleta
+                                limitada de empresas públicas.
+                            </p>
+                            <div className="mt-4 grid gap-3">
+                                <p
+                                    aria-live="polite"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    {runMessage}
+                                </p>
+                                {searches.length === 0 ? (
+                                    <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                                        Nenhuma rotina cadastrada. Crie a
+                                        primeira busca no formulário.
+                                    </p>
+                                ) : (
+                                    searches.map((prospectingSearch) => (
+                                        <article
+                                            key={prospectingSearch.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/50 p-4"
+                                        >
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <strong className="text-sm">
+                                                        {prospectingSearch.name}
+                                                    </strong>
+                                                    <Badge variant="outline">
+                                                        {prospectingSearch.enabled
+                                                            ? 'Ativa'
+                                                            : 'Pausada'}
+                                                    </Badge>
+                                                </div>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {prospectingSearch.segment}{' '}
+                                                    ·{' '}
+                                                    {prospectingSearch.location}{' '}
+                                                    · até{' '}
+                                                    {
+                                                        prospectingSearch.dailyLimit
+                                                    }{' '}
+                                                    por dia
+                                                </p>
+                                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                                    Última execução:{' '}
+                                                    {formatDate(
+                                                        prospectingSearch.lastRunAt,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() =>
+                                                    runSearch(prospectingSearch)
+                                                }
+                                                disabled={
+                                                    !prospectingSearch.enabled ||
+                                                    runningSearchId ===
+                                                        prospectingSearch.id
+                                                }
+                                            >
+                                                {runningSearchId ===
+                                                prospectingSearch.id
+                                                    ? 'Enfileirando…'
+                                                    : 'Executar agora'}
+                                            </Button>
+                                        </article>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+
+                        <form
+                            onSubmit={createSearch}
+                            className="grid gap-3 rounded-xl bg-muted/35 p-4 sm:grid-cols-2"
+                        >
+                            <FilterField label="Nome da rotina">
+                                <Input
+                                    required
+                                    value={searchForm.data.name}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'name',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Indústrias de Curitiba"
+                                />
+                                <InputError message={searchForm.errors.name} />
+                            </FilterField>
+                            <FilterField label="Segmento">
+                                <Input
+                                    required
+                                    value={searchForm.data.segment}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'segment',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Indústria"
+                                />
+                                <InputError
+                                    message={searchForm.errors.segment}
+                                />
+                            </FilterField>
+                            <FilterField label="Cidade">
+                                <Input
+                                    required
+                                    value={searchForm.data.city}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'city',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Curitiba"
+                                />
+                                <InputError message={searchForm.errors.city} />
+                            </FilterField>
+                            <FilterField label="UF">
+                                <Input
+                                    required
+                                    minLength={2}
+                                    maxLength={2}
+                                    value={searchForm.data.state}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'state',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="PR"
+                                />
+                                <InputError message={searchForm.errors.state} />
+                            </FilterField>
+                            <label className="grid gap-1.5 text-xs font-medium text-muted-foreground sm:col-span-2">
+                                <span>
+                                    Até 5 termos, separados por vírgula ou linha
+                                </span>
+                                <textarea
+                                    required
+                                    value={searchForm.data.queries}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'queries',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="min-h-20 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                                    placeholder="indústria, logística, transportadora"
+                                />
+                                <InputError
+                                    message={searchForm.errors.queries}
+                                />
+                            </label>
+                            <FilterField label="Limite diário">
+                                <Input
+                                    required
+                                    type="number"
+                                    min="1"
+                                    max="20"
+                                    value={searchForm.data.dailyLimit}
+                                    onChange={(event) =>
+                                        searchForm.setData(
+                                            'dailyLimit',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={searchForm.errors.dailyLimit}
+                                />
+                            </FilterField>
+                            <Button
+                                type="submit"
+                                className="self-end"
+                                disabled={searchForm.processing}
+                            >
+                                {searchForm.processing
+                                    ? 'Criando…'
+                                    : 'Criar rotina'}
+                            </Button>
+                        </form>
+                    </section>
+                )}
 
                 <form
                     onSubmit={submit}
@@ -296,6 +553,18 @@ export default function ProspectingIndex({
                         </div>
                     </nav>
                 )}
+
+                <p className="text-center text-xs text-muted-foreground">
+                    Dados de descoberta ©{' '}
+                    <a
+                        href="https://www.openstreetmap.org/copyright"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-4"
+                    >
+                        OpenStreetMap contributors
+                    </a>
+                </p>
             </div>
         </>
     );

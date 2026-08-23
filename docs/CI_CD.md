@@ -30,6 +30,8 @@ O valor nunca deve ser gravado no `.env`, em arquivos Composer ou nos logs. O wo
 
 Quando `composer.lock` mudar, execute o deploy manual com `upload_vendor` habilitado e extraia `vendor.zip` no diretório da aplicação pelo hPanel antes de liberar a nova versão. A hospedagem não precisa receber acesso ao repositório privado.
 
+O pacote `vendor/rechi/prospect` é sincronizado separadamente em toda entrega. Ele possui poucos arquivos e pode ser atualizado sem repetir o upload completo de `vendor`; outras mudanças de dependências continuam usando o arquivo manual.
+
 Proteja o environment e limite-o à branch `main`. Se a conta Hostinger estiver usando a integração Git do hPanel, a alternativa é cadastrar a `main` e o webhook de auto-deploy fornecido pela Hostinger; nesse caso, remova os passos FTP para não realizar dois deploys.
 
 ## Configuração do GitHub
