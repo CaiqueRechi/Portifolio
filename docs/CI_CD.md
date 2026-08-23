@@ -12,7 +12,7 @@ A promoção cria ou reutiliza um Pull Request de `sandbox` para `main` e realiz
 
 ## Hostinger
 
-O deploy existente envia a aplicação compilada por FTP e usa o environment `production`. Configure nele:
+O deploy gera os assets e o cache de rotas da revisão no runner, envia a aplicação compilada por FTP e usa o environment `production`. Publicar o cache junto com o código impede que uma tabela de rotas antiga permaneça ativa na hospedagem. Configure no environment:
 
 - `FTP_SERVER`;
 - `FTP_USERNAME`;
