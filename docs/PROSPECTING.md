@@ -25,6 +25,14 @@ php artisan schedule:run
 php artisan queue:work redis --queue=default
 ```
 
+## Painel administrativo
+
+Usuários com `prospecting.view` recebem o item **Prospecção** na navegação principal. A lista visual fica em `/admin/prospecting` e apresenta métricas, busca por empresa, domínio, cidade ou segmento, filtros por status e score mínimo e paginação.
+
+Cada resultado abre uma análise detalhada com dados públicos da empresa, score, sinais, auditoria técnica e a análise por IA quando disponível. As páginas do painel apenas apresentam dados do pacote; descoberta, auditoria, pontuação e transições continuam pertencendo ao `algo-rechi`.
+
+Quando nenhum resultado estiver disponível, confirme que existe uma busca habilitada, que o scheduler está executando e que a fila possui um consumidor ativo.
+
 Em produção, configure o cron do Laravel para `schedule:run` a cada minuto e use um supervisor para reiniciar o worker em falhas ou deploys.
 
 ## Redis

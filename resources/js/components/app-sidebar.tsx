@@ -6,6 +6,7 @@ import {
     LayoutGrid,
     Package,
     ReceiptText,
+    Search,
     Settings2,
     ShieldCheck,
     Smartphone,
@@ -30,6 +31,7 @@ const footerNavItems: NavItem[] = [];
 
 const navigationIcons = {
     'dashboard.view': Gauge,
+    'prospecting.view': Search,
     'kanban.view': Columns3,
     'device_profiles.view': Smartphone,
     'access_management.view': ShieldCheck,
@@ -42,8 +44,9 @@ const navigationIcons = {
 
 const navigationPriority = {
     'dashboard.view': 0,
-    'device_profiles.view': 1,
-    'kanban.view': 2,
+    'prospecting.view': 1,
+    'device_profiles.view': 2,
+    'kanban.view': 3,
 } as const;
 
 export function AppSidebar() {
