@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AccessManagementController;
 use App\Http\Controllers\Admin\DeviceProfileController;
 use App\Http\Controllers\Admin\ManagedDeviceController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ProspectingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AltTabController;
 use App\Http\Controllers\CheckoutController;
@@ -93,6 +94,13 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('admin/orders/{order}', [OrderController::class, 'show'])
         ->middleware('access:admin_orders.view')
         ->name('admin.orders.show');
+
+    Route::get('admin/prospecting', [ProspectingController::class, 'index'])
+        ->middleware('access:prospecting.view')
+        ->name('admin.prospecting.index');
+    Route::get('admin/prospecting/{lead}', [ProspectingController::class, 'show'])
+        ->middleware('access:prospecting.view')
+        ->name('admin.prospecting.show');
 
     Route::get('admin/access', [AccessManagementController::class, 'index'])
         ->middleware('access:access_management.view')

@@ -13,6 +13,7 @@ return [
         ],
         'prospecting' => [
             'label' => 'Prospecção',
+            'navigation' => ['label' => 'Prospecção', 'route' => 'admin.prospecting.index'],
             'permissions' => [
                 'view' => ['label' => 'Visualizar prospecção', 'default' => false, 'critical' => true],
                 'manage' => ['label' => 'Gerenciar prospecção', 'default' => false, 'critical' => true],
