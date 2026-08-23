@@ -79,6 +79,16 @@ jobs:
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           state-name: .ftp-deploy-vendor-state.json
 
+      - name: Deploy prospecting package by FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: vendor/rechi/prospect/
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}vendor/rechi/prospect/
+          state-name: .ftp-deploy-prospect-state.json
+
       - name: Deploy application by FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
