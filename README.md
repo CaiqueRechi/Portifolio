@@ -2,17 +2,23 @@
 
 Portfólio e aplicação pessoal construída com Laravel 13, Inertia 3, React 19 e TypeScript. O projeto reúne a landing page pública, as experiências `/alt-tab` e `/me`, dashboard privado, integrações e um Kanban colaborativo com controle centralizado de acesso.
 
+> **Public repository note:** the application currently consumes the private Composer package `rechi/prospect`. The source code is public for review, but a fresh external clone cannot install the complete dependency graph without access to that package. The public/private boundary is documented here rather than hidden behind a failing `composer install`.
+
 ## Stack
 
 - PHP 8.3 e Laravel 13
 - React 19, TypeScript e Inertia 3
 - Tailwind CSS 4 e shadcn/ui
 - Laravel Fortify
-- Redis para cache, sessoes e filas
+- Redis para cache, sessões e filas
 - Laravel Telescope
 - PHPUnit, Pint e Larastan
 
 ## Desenvolvimento
+
+A instalação completa requer acesso ao pacote privado `rechi/prospect` e autenticação Composer compatível com o repositório `algo-rechi`.
+
+Com esse acesso configurado:
 
 ```bash
 composer install
@@ -57,7 +63,7 @@ O Kanban oferece quadros, participantes, colunas, cards, movimentação otimista
 
 ## Prospecção e observabilidade
 
-O domínio de prospecção é consumido como a dependência Composer `rechi/prospect`, mantida no repositório `algo-rechi`. O Portifolio fornece autenticação, permissões, banco, Redis e workers, sem duplicar regras do algoritmo. Instalação, operação, atualização, Telescope e rollback estão em [`docs/PROSPECTING.md`](docs/PROSPECTING.md).
+O domínio de prospecção é consumido como a dependência Composer privada `rechi/prospect`, mantida no repositório `algo-rechi`. O Rechi fornece autenticação, permissões, banco, Redis e workers, sem duplicar regras do algoritmo. Instalação, operação, atualização, Telescope e rollback estão em [`docs/PROSPECTING.md`](docs/PROSPECTING.md).
 
 ## CI/CD
 
