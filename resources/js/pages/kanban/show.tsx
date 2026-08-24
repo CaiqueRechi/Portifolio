@@ -58,6 +58,12 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import type {
+    KanbanBoard,
+    KanbanCard,
+    KanbanColumn,
+    KanbanUser,
+} from '@/types';
 import {
     archive as archiveBoard,
     destroy as destroyBoard,
@@ -99,12 +105,6 @@ import {
     store as storeComment,
 } from '@/routes/kanban/comments';
 import { store as storeLabel } from '@/routes/kanban/labels';
-import type {
-    KanbanBoard,
-    KanbanCard,
-    KanbanColumn,
-    KanbanUser,
-} from '@/types';
 
 type Props = {
     board: KanbanBoard;
@@ -115,6 +115,9 @@ type MovePayload = {
     target_column_id: number;
     target_position: number;
 };
+
+const cardSortableId = (id: number) => `card-${id}`;
+const columnSortableId = (id: number) => `column-${id}`;
 
 const priorityStyles = {
     low: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
@@ -140,18 +143,19 @@ export default function KanbanShow({
         target_column_id: 0,
         target_position: 0,
     });
-    const selectedCard = useMemo(
-        () =>
+    const selectedCard = useMemo(() => {
+        const card =
             columns
                 .flatMap((column) => column.cards)
-                .find((card) => card.id === selectedCardId) ?? null,
-        [columns, selectedCardId],
-    );
+                .find((card) => card.id === selectedCardId) ?? null;
+
+        return card ? normalizeCard(card) : null;
+    }, [columns, selectedCardId]);
     const visibleColumns = useMemo(
         () =>
             columns.map((column) => ({
                 ...column,
-                cards: column.cards.filter((card) => {
+                cards: column.cards.map(normalizeCard).filter((card) => {
                     const matchesSearch =
                         search === '' ||
                         card.title
@@ -174,7 +178,14 @@ export default function KanbanShow({
             return;
         }
 
-        const sourceCardId = Number(event.operation.source.id);
+        const sourceData = event.operation.source.data as
+            { cardId?: number } | undefined;
+        const sourceCardId = sourceData?.cardId;
+
+        if (sourceCardId === undefined) {
+            return;
+        }
+
         const sourceColumnIndex = columns.findIndex((column) =>
             column.cards.some((card) => card.id === sourceCardId),
         );
@@ -191,7 +202,15 @@ export default function KanbanShow({
         let targetPosition = 0;
 
         if (isSortableOperation(event.operation)) {
-            targetColumnId = Number(event.operation.target?.sortable.group);
+            const targetGroup = event.operation.target?.sortable.group;
+            const targetData = event.operation.target?.data as
+                { columnId?: number } | undefined;
+            targetColumnId =
+                targetData?.columnId ??
+                (typeof targetGroup === 'string' &&
+                targetGroup.startsWith('column-')
+                    ? Number(targetGroup.replace('column-', ''))
+                    : null);
             targetPosition = event.operation.target?.sortable.index ?? 0;
         } else {
             const targetData = event.operation.target?.data as
@@ -382,7 +401,7 @@ function KanbanColumnView({
     onSelectCard: (id: number) => void;
 }) {
     const { ref, isDropTarget } = useDroppable({
-        id: `column-${column.id}`,
+        id: columnSortableId(column.id),
         data: { columnId: column.id },
         type: 'kanban-column',
         accept: 'kanban-card',
@@ -485,16 +504,17 @@ function SortableCard({
     disabled: boolean;
     onSelect: () => void;
 }) {
+    const safeCard = normalizeCard(card);
     const { ref, handleRef, isDragging } = useSortable({
-        id: card.id,
+        id: cardSortableId(card.id),
         index,
-        group: columnId,
+        group: columnSortableId(columnId),
         type: 'kanban-card',
         accept: 'kanban-card',
         data: { cardId: card.id, columnId },
         disabled,
     });
-    const checklistItems = card.checklists.flatMap(
+    const checklistItems = safeCard.checklists.flatMap(
         (checklist) => checklist.items,
     );
     const completedItems = checklistItems.filter(
@@ -515,7 +535,7 @@ function SortableCard({
                         ref={handleRef}
                         type="button"
                         className="mt-0.5 cursor-grab text-muted-foreground opacity-60 outline-none hover:text-violet-500 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-                        aria-label={`Mover ${card.title}`}
+                        aria-label={`Mover ${safeCard.title}`}
                     >
                         <GripVertical className="size-4" />
                     </button>
@@ -526,7 +546,7 @@ function SortableCard({
                     className="min-w-0 flex-1 text-left outline-none"
                 >
                     <div className="flex flex-wrap gap-1">
-                        {card.labels.map((label) => (
+                        {safeCard.labels.map((label) => (
                             <span
                                 key={label.id}
                                 className="h-1.5 w-8 rounded-full"
@@ -536,27 +556,27 @@ function SortableCard({
                         ))}
                     </div>
                     <h3 className="mt-2 text-sm leading-5 font-medium">
-                        {card.title}
+                        {safeCard.title}
                     </h3>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
                         <span
                             className={cn(
                                 'rounded-full px-2 py-0.5 font-medium',
-                                priorityStyles[card.priority],
+                                priorityStyles[safeCard.priority],
                             )}
                         >
-                            {card.priority}
+                            {safeCard.priority}
                         </span>
-                        {card.dueAt && (
+                        {safeCard.dueAt && (
                             <span
                                 className={cn(
                                     'flex items-center gap-1',
-                                    card.isOverdue && 'text-rose-500',
+                                    safeCard.isOverdue && 'text-rose-500',
                                 )}
                             >
                                 <CalendarClock className="size-3" />
                                 {new Intl.DateTimeFormat('pt-BR').format(
-                                    new Date(card.dueAt),
+                                    new Date(safeCard.dueAt),
                                 )}
                             </span>
                         )}
@@ -566,16 +586,16 @@ function SortableCard({
                                 {completedItems}/{checklistItems.length}
                             </span>
                         )}
-                        {card.comments.length > 0 && (
+                        {safeCard.comments.length > 0 && (
                             <span className="flex items-center gap-1">
                                 <MessageSquare className="size-3" />
-                                {card.comments.length}
+                                {safeCard.comments.length}
                             </span>
                         )}
-                        {card.attachments.length > 0 && (
+                        {safeCard.attachments.length > 0 && (
                             <span className="flex items-center gap-1">
                                 <Paperclip className="size-3" />
-                                {card.attachments.length}
+                                {safeCard.attachments.length}
                             </span>
                         )}
                     </div>
@@ -1515,6 +1535,21 @@ function AttachmentSection({
             )}
         </section>
     );
+}
+
+function normalizeCard(card: KanbanCard): KanbanCard {
+    return {
+        ...card,
+        assignees: card.assignees ?? [],
+        labels: card.labels ?? [],
+        checklists: (card.checklists ?? []).map((checklist) => ({
+            ...checklist,
+            items: checklist.items ?? [],
+        })),
+        comments: card.comments ?? [],
+        attachments: card.attachments ?? [],
+        activities: card.activities ?? [],
+    };
 }
 
 function moveCardLocally(

@@ -25,6 +25,13 @@ return [
                 'view' => ['label' => 'Visualizar Telescope', 'default' => false, 'critical' => true],
             ],
         ],
+        'mcp' => [
+            'label' => 'MCP',
+            'permissions' => [
+                'read' => ['label' => 'Usar ferramentas MCP de leitura', 'default' => false, 'critical' => true],
+                'write' => ['label' => 'Usar ferramentas MCP de escrita', 'default' => false, 'critical' => true],
+            ],
+        ],
         'kanban' => [
             'label' => 'Kanban',
             'navigation' => ['label' => 'Kanban', 'route' => 'kanban.boards.index'],

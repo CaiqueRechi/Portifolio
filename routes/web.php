@@ -24,11 +24,13 @@ use App\Http\Controllers\Kanban\ChecklistItemController;
 use App\Http\Controllers\Kanban\LabelController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MercadoPagoWebhookController;
+use App\Http\Controllers\McpController;
 use App\Http\Controllers\OtherServiceLeadController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::any('mcp', McpController::class)->middleware('throttle:mcp')->name('mcp');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::inertia('old-lp-1', 'old-lp-1')->name('old-lp-1');
 Route::inertia('termos-de-uso', 'legal/terms')->name('legal.terms');

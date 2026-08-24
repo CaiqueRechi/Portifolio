@@ -2,6 +2,8 @@
 /bootstrap/ssr
 /node_modules
 /.npm-cache
+/.composer-cache
+/.composer-home
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot

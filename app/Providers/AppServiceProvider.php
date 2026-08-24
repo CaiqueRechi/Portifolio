@@ -3,6 +3,14 @@
 namespace App\Providers;
 
 use App\Http\Responses\LoginResponse;
+use App\Mcp\McpToolRegistry;
+use App\Mcp\Tools\CurrentUserTool;
+use App\Mcp\Tools\DashboardSummaryTool;
+use App\Mcp\Tools\KanbanBoardGetTool;
+use App\Mcp\Tools\KanbanBoardsSearchTool;
+use App\Mcp\Tools\KanbanCardGetTool;
+use App\Mcp\Tools\KanbanCardsSearchTool;
+use App\Mcp\Tools\SystemHealthTool;
 use App\Models\User;
 use App\Services\Access\AccessManager;
 use App\Services\Payments\MercadoPagoPaymentGateway;
@@ -30,6 +38,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGatewayInterface::class, MercadoPagoPaymentGateway::class);
         $this->app->scoped(AccessManager::class);
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(McpToolRegistry::class, fn ($app): McpToolRegistry => new McpToolRegistry([
+            $app->make(SystemHealthTool::class),
+            $app->make(CurrentUserTool::class),
+            $app->make(DashboardSummaryTool::class),
+            $app->make(KanbanBoardsSearchTool::class),
+            $app->make(KanbanBoardGetTool::class),
+            $app->make(KanbanCardsSearchTool::class),
+            $app->make(KanbanCardGetTool::class),
+        ]));
     }
 
     /**
@@ -51,6 +68,18 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
+        RateLimiter::for('mcp', function (Request $request): array {
+            $authorization = (string) $request->header('Authorization', '');
+            $fingerprint = $authorization !== ''
+                ? hash('sha256', $authorization)
+                : 'anonymous';
+
+            return [
+                Limit::perMinute((int) config('mcp.rate_limits.requests_per_minute', 60))
+                    ->by('mcp:'.$fingerprint.'|'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('device-configuration', function (Request $request): array {
             $deviceId = strtolower((string) $request->route('deviceId'));
 

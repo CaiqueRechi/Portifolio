@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Form, Link, usePage } from '@inertiajs/react';
+import type { BootstrapIcon } from '@/components/bootstrap-icons';
 import {
     ArrowDownRight,
     ArrowRight,
+    BarChart3,
+    CalendarClock,
     CheckCircle2,
     Code2,
     Database,
@@ -11,8 +14,10 @@ import {
     Mail,
     MessageCircle,
     Moon,
+    ReceiptText,
     ShieldCheck,
     Sun,
+    Users,
     Wrench,
 } from '@/components/bootstrap-icons';
 import InputError from '@/components/input-error';
@@ -70,9 +75,9 @@ const fallbackPortfolio: PortfolioItem[] = [
         title: 'BudgetCore',
         segment: 'Finanças / SaaS',
         solution:
-            'Plataforma de gestão financeira com histórico auditável e arquitetura Laravel.',
-        publicUrl: 'https://github.com/CaiqueRechi/budgetcore-showcase',
-        technologies: ['Laravel', 'PHP', 'MySQL'],
+            'Sistema financeiro multiusuário com contas, clientes, fornecedores, caixa e contas a pagar.',
+        publicUrl: 'https://github.com/CaiqueRechi/budgetcore-app',
+        technologies: ['Laravel 12', 'Blade', 'Tailwind', 'MySQL', 'PHPUnit'],
     },
     {
         title: 'Payment Flow',
@@ -98,6 +103,51 @@ const otherServices = [
     'Dashboards e áreas administrativas',
     'Automações de processos web',
     'Consultoria para projetos existentes',
+];
+
+const budgetCoreRepositoryUrl = 'https://github.com/CaiqueRechi/budgetcore-app';
+
+const budgetCoreHighlights = [
+    {
+        icon: BarChart3,
+        title: 'Domínio financeiro funcional',
+        text: 'Dashboard, contas financeiras, movimentações de caixa e contas a pagar com status e vencimento.',
+    },
+    {
+        icon: Users,
+        title: 'Base multiusuário',
+        text: 'CRUDs com dados isolados por usuário, consultas ownership-safe e preparação para workspaces.',
+    },
+    {
+        icon: ReceiptText,
+        title: 'Operação auditável',
+        text: 'Histórico de movimentos, vínculos com fornecedores e estrutura pronta para relatórios.',
+    },
+    {
+        icon: CalendarClock,
+        title: 'Roadmap de produto',
+        text: 'Contas a receber, fluxo de caixa, exportações e API pública já aparecem como evolução natural.',
+    },
+];
+
+const budgetCoreStack = [
+    'PHP 8.3',
+    'Laravel 12',
+    'Blade',
+    'Tailwind CSS',
+    'Vite',
+    'MySQL',
+    'Breeze',
+    'PHPUnit',
+];
+
+const budgetCoreModules = [
+    'Clientes',
+    'Fornecedores',
+    'Contas e caixas',
+    'Movimentações de caixa',
+    'Contas a pagar',
+    'Base de contas a receber',
 ];
 
 export default function Welcome({
@@ -155,6 +205,17 @@ export default function Welcome({
                         areaServed: 'BR',
                         description:
                             'Desenvolvimento de landing pages, sistemas web, correções de bugs e integrações.',
+                    },
+                    {
+                        '@context': 'https://schema.org',
+                        '@type': 'SoftwareApplication',
+                        name: 'BudgetCore',
+                        applicationCategory: 'FinanceApplication',
+                        operatingSystem: 'Web',
+                        url: budgetCoreRepositoryUrl,
+                        programmingLanguage: ['PHP', 'JavaScript'],
+                        description:
+                            'Sistema financeiro em Laravel com clientes, fornecedores, contas, caixa e contas a pagar.',
                     },
                 ]}
             />
@@ -367,6 +428,8 @@ export default function Welcome({
                                 />
                             ))}
                         </div>
+
+                        <BudgetCoreShowcase />
                     </div>
                 </section>
 
@@ -719,6 +782,154 @@ function BugRepairPanel({ products }: { products: Product[] }) {
                 )}
             </div>
         </aside>
+    );
+}
+
+function BudgetCoreShowcase() {
+    return (
+        <article className="rechi-drawn-border overflow-hidden bg-[var(--rechi-purple)] text-[var(--rechi-cream)]">
+            <div className="grid gap-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.65fr)]">
+                <div className="grid content-between gap-10 p-6 sm:p-8 lg:p-10">
+                    <div className="grid gap-6">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <span className="rounded-full bg-[var(--color-accent)] px-3 py-1 text-xs font-black tracking-[0.16em] text-[var(--rechi-ink)] uppercase">
+                                Case principal
+                            </span>
+                            <span className="text-sm font-semibold text-[color-mix(in_srgb,var(--rechi-cream)_74%,transparent)]">
+                                Finanças pessoais / SaaS Laravel
+                            </span>
+                        </div>
+
+                        <div className="grid gap-4">
+                            <h3 className="rechi-display text-[clamp(2.75rem,7vw,6.4rem)] leading-[0.9] font-black">
+                                BudgetCore
+                            </h3>
+                            <p className="max-w-3xl text-lg leading-8 text-[color-mix(in_srgb,var(--rechi-cream)_82%,transparent)]">
+                                Um sistema financeiro em evolução, criado para
+                                provar domínio de modelagem, autenticação,
+                                isolamento de dados e fluxos operacionais de um
+                                produto real.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-3">
+                        <BudgetCoreStat value="6" label="módulos financeiros" />
+                        <BudgetCoreStat
+                            value="12"
+                            label="base Laravel moderna"
+                        />
+                        <BudgetCoreStat
+                            value="1"
+                            label="produto pronto para evoluir"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                        <a
+                            href={budgetCoreRepositoryUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rechi-focus inline-flex min-h-12 items-center gap-3 rounded-full bg-[var(--color-accent)] px-6 font-bold text-[var(--rechi-ink)] transition hover:-translate-y-0.5"
+                        >
+                            Ver repositório
+                            <ExternalLink className="size-4" aria-hidden />
+                        </a>
+                        <a
+                            href="#contato"
+                            className="rechi-focus inline-flex min-h-12 items-center gap-3 rounded-full border border-[color-mix(in_srgb,var(--rechi-cream)_30%,transparent)] px-6 font-bold transition hover:-translate-y-0.5 hover:bg-[color-mix(in_srgb,var(--rechi-cream)_12%,transparent)]"
+                        >
+                            Criar algo parecido
+                            <ArrowRight className="size-4" aria-hidden />
+                        </a>
+                    </div>
+                </div>
+
+                <div className="grid gap-5 border-t border-[color-mix(in_srgb,var(--rechi-cream)_18%,transparent)] bg-[color-mix(in_srgb,var(--rechi-ink)_28%,transparent)] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
+                    <div>
+                        <p className="text-xs font-black tracking-[0.16em] text-[var(--color-accent)] uppercase">
+                            Stack
+                        </p>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            {budgetCoreStack.map((technology) => (
+                                <span
+                                    key={technology}
+                                    className="rounded-full border border-[color-mix(in_srgb,var(--rechi-cream)_24%,transparent)] px-3 py-1 text-xs font-bold"
+                                >
+                                    {technology}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div>
+                        <p className="text-xs font-black tracking-[0.16em] text-[var(--color-accent)] uppercase">
+                            Módulos
+                        </p>
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                            {budgetCoreModules.map((module) => (
+                                <span
+                                    key={module}
+                                    className="flex min-h-11 items-center gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--rechi-cream)_10%,transparent)] px-3 text-sm font-semibold"
+                                >
+                                    <CheckCircle2
+                                        className="size-4 shrink-0 text-[var(--color-accent)]"
+                                        aria-hidden
+                                    />
+                                    {module}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid gap-3">
+                        {budgetCoreHighlights.map((highlight) => (
+                            <BudgetCoreHighlight
+                                key={highlight.title}
+                                {...highlight}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </article>
+    );
+}
+
+function BudgetCoreStat({ value, label }: { value: string; label: string }) {
+    return (
+        <div className="rounded-[24px_16px_24px_18px] border border-[color-mix(in_srgb,var(--rechi-cream)_24%,transparent)] bg-[color-mix(in_srgb,var(--rechi-cream)_10%,transparent)] p-4">
+            <strong className="rechi-display block text-5xl leading-none font-black text-[var(--color-accent)]">
+                {value}
+            </strong>
+            <span className="mt-2 block text-sm font-semibold text-[color-mix(in_srgb,var(--rechi-cream)_76%,transparent)]">
+                {label}
+            </span>
+        </div>
+    );
+}
+
+function BudgetCoreHighlight({
+    icon: Icon,
+    title,
+    text,
+}: {
+    icon: BootstrapIcon;
+    title: string;
+    text: string;
+}) {
+    return (
+        <div className="grid grid-cols-[2.5rem_1fr] gap-3 rounded-[24px_16px_24px_18px] border border-[color-mix(in_srgb,var(--rechi-cream)_18%,transparent)] p-4">
+            <span className="grid size-10 place-items-center rounded-full bg-[var(--color-accent)] text-[var(--rechi-ink)]">
+                <Icon className="size-5" aria-hidden />
+            </span>
+            <span>
+                <strong className="block">{title}</strong>
+                <span className="mt-1 block text-sm leading-6 text-[color-mix(in_srgb,var(--rechi-cream)_74%,transparent)]">
+                    {text}
+                </span>
+            </span>
+        </div>
     );
 }
 
